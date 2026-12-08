@@ -128,6 +128,28 @@ def _flat_linear(path: Path, nhead: int = 1) -> None:
     torch.save(probe.state_dict(), path / "model.pt")
 
 
+@pytest.mark.parametrize("relative_path", ["probe_metadata.json", "layer_3/config.json"])
+def test_names_the_file_and_position_for_invalid_json(tmp_path: Path, relative_path: str) -> None:
+    probe_dir = write_per_layer_probe(tmp_path)
+    path = probe_dir / relative_path
+    path.write_text("{\n  invalid\n")
+    with pytest.raises(json.JSONDecodeError) as error:
+        load_probe(probe_dir)
+    assert str(path) in str(error.value)
+    assert (error.value.lineno, error.value.colno) == (2, 3)
+
+
+@pytest.mark.parametrize("relative_path", ["probe_metadata.json", "layer_3/config.json"])
+def test_rejects_non_object_json_with_a_file_diagnostic(tmp_path: Path, relative_path: str) -> None:
+    probe_dir = write_per_layer_probe(tmp_path)
+    path = probe_dir / relative_path
+    path.write_text("[]")
+    with pytest.raises(ValueError) as error:
+        load_probe(probe_dir)
+    assert str(path) in str(error.value)
+    assert "expected a JSON object" in str(error.value)
+
+
 def _edit_metadata(probe_dir: Path, **changes) -> None:
     metadata = json.loads((probe_dir / "probe_metadata.json").read_text())
     metadata.update(changes)
