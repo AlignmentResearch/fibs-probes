@@ -254,7 +254,13 @@ def load_probe_from_hub(
 def _read_json(path: Path) -> dict[str, Any]:
     if not path.exists():
         raise FileNotFoundError(f"Missing {path}.")
-    return json.loads(path.read_text())
+    try:
+        value = json.loads(path.read_text())
+    except json.JSONDecodeError as error:
+        raise json.JSONDecodeError(f"{path}: {error.msg}", error.doc, error.pos) from error
+    if not isinstance(value, dict):
+        raise ValueError(f"{path}: expected a JSON object.")
+    return value
 
 
 def _layer_of(path: Path) -> int:
