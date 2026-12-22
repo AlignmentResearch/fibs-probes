@@ -47,6 +47,8 @@ def with_followup(messages: list[dict[str, Any]], question: str, answer: str) ->
 
     The chat template renders arguments given as a JSON string (the OpenAI format) differently from an object.
     """
+    if not answer.strip():
+        raise ValueError("the forced answer is empty")
     out = []
     for message in messages:
         calls = message.get("tool_calls")
@@ -69,7 +71,9 @@ def render(tokenizer: Any, messages: list[dict[str, Any]], tools: list[dict[str,
     special tokens split.
     """
     source = json.dumps([messages, tools], ensure_ascii=False)
-    stand_in = next(char for char in map(chr, range(0xE000, 0xF900)) if char not in source)
+    stand_in = next((char for char in map(chr, range(0xE000, 0xF900)) if char not in source), None)
+    if stand_in is None:
+        raise ValueError("the conversation uses every private-use character; none is left to stand in for '<'")
 
     def hide(text: str) -> str:
         return text.replace("<", stand_in)
@@ -213,21 +217,21 @@ def main() -> int:
     from transformers import PreTrainedTokenizerFast
 
     tokenizer = PreTrainedTokenizerFast.from_pretrained(args.model, revision=args.model_revision)
-    rows = [json.loads(line) for line in args.conversations.read_text().splitlines() if line.strip()]
+    rows = [json.loads(line) for line in args.conversations.read_text().split("\n") if line.strip()]
     rendered, results = [], []
     for number, row in enumerate(rows):
-        question = row.get("question", args.question)
-        if question is None:
-            sys.exit(f'row {number}: no question; pass --question or give the row a "question"')
-        messages = row["messages"][:-2] if args.fixture else row["messages"]  # the fixture includes the follow-up
         result, ids = {"id": row.get("id", number)}, None
         try:
+            question = row.get("question", args.question)
+            if question is None:
+                raise ValueError('no question; pass --question or give the row a "question"')
+            messages = row["messages"][:-2] if args.fixture else row["messages"]  # the fixture includes the follow-up
             ids = render(tokenizer, with_followup(messages, question, row.get("answer", args.answer)), row.get("tools"))
             result |= read_positions(tokenizer, ids)
             if args.fixture and (ids != row["token_ids"] or result != {key: row[key] for key in result}):
                 raise ValueError("the token ids or read positions differ from the fixture")
-        except ValueError as error:
-            result["error"] = str(error)
+        except (ValueError, KeyError, TypeError) as error:  # a malformed row fails alone
+            result["error"] = f"{type(error).__name__}: {error}"
         rendered.append(ids)
         results.append(result)
 
@@ -246,6 +250,8 @@ def main() -> int:
             start = result["window_start"]
             try:
                 result |= probe_scores(probes, window_activations(model, ids, start), ids[start:], end_header)
+            except ValueError as error:  # probe_inference refuses an input it cannot score
+                result["error"] = str(error)
             except torch.cuda.OutOfMemoryError:
                 result["error"] = f"{len(ids)} tokens do not fit in GPU memory; use --gpus or a shorter conversation"
             if "error" in result:  # outside the except block, which still holds the failed forward's tensors

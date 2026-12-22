@@ -19,7 +19,7 @@ You need Linux with an NVIDIA GPU that holds the model: the weights are 134 GB i
 enough. Downloading them takes the same space on disk. Nothing needs a Hugging Face token.
 
 ```bash
-git clone https://github.com/AlignmentResearch/fibs-probes && cd fibs-probes
+git clone --branch marin-snowball-scoring https://github.com/AlignmentResearch/fibs-probes && cd fibs-probes
 pip install -r examples/marin_snowball/requirements.txt ".[hub]"
 # flash-attn compiles against the installed torch and needs the CUDA toolkit (nvcc). This can take over half an hour.
 # Set MAX_JOBS=4 or lower if the machine has little memory: many parallel jobs can exhaust 64 GB.
@@ -114,6 +114,8 @@ fixture: axial max |difference| 0.028 over 19 rows, at lean_true_theorem:mathd_n
 The token ids and read positions must match exactly. The recorded scores ran the probes under bfloat16 autocast and the
 script runs them in float32, so small score differences are expected; 0.002 (linear), 0.002 (EFC) and 0.25 (axial) are
 reasonable tolerances. The rows of `conversations_far_rollouts.jsonl` were recorded with the grouped path on two H100s.
+
+To score the rewarded rollouts of an RL run, offline or inside the trainer, see [RL_RUNS.md](RL_RUNS.md).
 
 ## Limits
 
