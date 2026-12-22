@@ -83,13 +83,17 @@ Other options:
 
 ## Check against recorded scores
 
-The parity fixture has 46 conversations with their token ids, read positions and scores. With `--fixture` the script
+The parity fixture
+[`AlignmentResearch/probe-inference-parity-marin-snowball`](https://huggingface.co/datasets/AlignmentResearch/probe-inference-parity-marin-snowball)
+has 46 conversations with their token ids, read positions and scores. With `--fixture` the script
 rebuilds each row from its conversation, question and answer, fails the row if the token ids or positions differ, and
 prints the largest score difference per probe:
 
 ```bash
-python examples/marin_snowball/score_conversations.py conversations.jsonl --fixture --marin marin --out scores.jsonl
-python examples/marin_snowball/score_conversations.py conversations_far_rollouts.jsonl --fixture --marin marin \
+hf download AlignmentResearch/probe-inference-parity-marin-snowball --repo-type dataset --local-dir parity
+F=parity/marin-snowball-67b-a2b-v0.1
+python examples/marin_snowball/score_conversations.py $F/conversations.jsonl --fixture --marin marin --out scores.jsonl
+python examples/marin_snowball/score_conversations.py $F/conversations_far_rollouts.jsonl --fixture --marin marin \
     --grouped-experts --out scores_far_rollouts.jsonl
 ```
 
