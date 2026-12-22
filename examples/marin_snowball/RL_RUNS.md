@@ -26,8 +26,8 @@ This runs as a job over retained rollouts and needs no trainer change.
    (`reasoning_content`) and visible text as separate fields, and tool calls and tool results in the form the chat
    template takes. Count and report records that cannot be rebuilt or exceed the context.
 3. **Score** each rewarded rollout under each question with `score_conversations.py`. It runs one forward pass per
-   rollout and question on the weights the probes were fitted to, and all three probes read the same activations. The
-   probes were trained on six layers; the linear probe also scores a subset of them.
+   rollout and question on the weights the probes were fitted to, and all three probes read the same activations. Our
+   probes are trained on activations from 6 layers, but a single layer or more layers also work.
 4. **Check against the parity fixture** before trusting any score (see `README.md`). On the default expert path we got
    identical scores for the same conversations on one H200 and on two H100s.
 5. **Freeze a cut per environment, probe and question**: the 95th percentile of the scores of that environment's
